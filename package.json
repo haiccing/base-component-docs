@@ -1,12 +1,13 @@
 {
   "name": "base-component-docs",
-  "description": "Component: the docs mrepo, the platform's documentation packages, deployed in the boot mrepo and read with info.",
+  "description": "Component: the docs mrepo, the install's documentation, every package its sources offer, read with info.",
   "private": true,
   "license": "MIT",
   "type": "module",
   "main": "main.js",
   "modules": [
     "pear-full-square/mrepo-base-info",
+    "pear-full-square/mrepo-base-runtime",
     "pear-full-square/pkgm-base-check"
   ],
   "template": {

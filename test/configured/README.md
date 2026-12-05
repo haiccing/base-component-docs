@@ -4,25 +4,21 @@ The component's own test: what defines the docs mrepo, its list and its hooks, w
 
 The component brings no code of its own: it is a list of packages and
 the hooks that say what the mrepo offers. They are checked value by
-value, then against the packages listed, read from the sources.
+value, then against the packages listed, read from the sources. What
+the hooks do where they run is the `deployed` and in-situ tests'.
 
 ## What it checks
 
-- **Its list**: the packages in deploy order, the component last.
+- **Its list**: the packages in deploy order, the runtime package's
+  ring, the component last; what it documents, `sources`.
 - **Its hooks, file by file**: each with its transition and its command
   (`boot`, the activations only; `commission`; `initialise`, its info
-  built; `shutdown`, the build removed);
-  its service state, `booted`. A hook file not named in the test fails
-  it.
+  built; `shutdown`, the build removed); its service state's first
+  record, laid, `booted`. A hook file not named in the test fails it.
 - **The packages it lists**: each has its bundle in the sources; the
-  seven protocols they provide, one a package.
+  four protocols they provide, one a package.
 - **Every hook names what exists**: a protocol and an action a listed
   package provides; the protocol it opens is provided too.
-- **What its hooks do**: run with the listed packages' own actions, on a
-  minimal execution in memory: after the boot `crud`, `haici`, `help`, `info`, `runtime`
-  and `service` are open, nothing set up; its commission initialises it
-  (its info built) and starts it; stopped and shut down, its build
-  removed. Every hook file must have run.
 - **Nothing left closed by forgetting**: every protocol the listed
   packages provide is opened by a hook, except the protocol protocol, on
   purpose.
@@ -34,5 +30,5 @@ it the test fails: it cannot say anything about the packages.
 
 ## Not here
 
-The component deployed as a running mrepo, its pages read: the `haicc`
-command's end to end test.
+The docs mrepo running, its pages read: the `deployed` test; what it
+documents where it runs: `docs-in-situ`.

@@ -1,14 +1,13 @@
 # base-component-docs
 
-The docs component: the docs mrepo, the platform's documentation, deployed in the boot mrepo and read with info.
+The docs component: the docs mrepo, the install's documentation, every package its sources offer, read with info.
 
-The docs mrepo holds the documentation packages and the `info` protocol,
-and documents every package in the install's store: the install's
-manual, split on package. It is deployed in the boot mrepo, at `docs`, by one command
-(below, "Deploying"): not with the boot; its runtime extracts its pages
-as it starts. Every other mrepo
-answers about itself, what is deployed in it; the whole platform is read
-here.
+The docs mrepo is the runtime package's ring and this component, and
+documents every package the install's sources offer: the install's
+manual, split on package. It is deployed in the boot mrepo, at `docs`,
+by one command (below, "Deploying"): not with the boot; its commission
+builds its pages. Every other mrepo answers about itself, what is
+deployed in it; the whole platform is read here.
 
 ## Links
 
@@ -20,33 +19,60 @@ here.
 ## Included packages
 
 - [base-package-runtime](../base-package-runtime/)
-- [base-package-protocol](../base-package-protocol/)
 - [base-package-info](../base-package-info/)
 - [base-package-help](../base-package-help/)
-- [base-package-crud](../base-package-crud/)
 - [base-package-haici](../base-package-haici/)
+- [base-package-protocol](../base-package-protocol/)
 - [base-package-service](../base-package-service/)
-- [base-docs-haicc](../base-docs-haicc/)
-- [base-docs-hdlc](../base-docs-hdlc/)
-- [base-docs-package](../base-docs-package/)
-- [base-docs-uri](../base-docs-uri/)
-- [base-docs-xpath](../base-docs-xpath/)
-- [base-docs-avro](../base-docs-avro/)
-- [base-docs-vision](../base-docs-vision/)
+
+## Decided
+
+Built with the docs mrepo brought over (2026-12-02):
+
+- **The usual packages and its own** (the human, 2026-12-02: "How many
+  packages do we need for the docs mrepo?"; "we don't need all docs
+  packages yet, it reads from what is there"): its list the runtime
+  package's ring (the runtime, `info`, help, haici, protocol, service) and this
+  component last; crud out of it, the documentation packages too; haici
+  in it since it is brought over (the human, 2026-12-03: "agreed, go
+  ahead": the docs mrepo is where the manual is read, feedback on it
+  the feedback haici is for); help in it, as in the runtime ring (where `info` is: the human,
+  2026-12-02, "yes"); what it documents is what is there, not
+  what it lists. As `base-docs-vision` has the fixtures ("Solutions":
+  "each the usual packages and its own").
+- **What is there: the install's sources** (the human, 2026-11-25:
+  "Same applies to docs"; `base-docs-haicc`, "Terms", sources): every
+  package the sources hold documented, as the schema registry holds
+  every type they declare, not only what has been deployed into the
+  store. The sources read by one helper, `mrepo-base-request`'s, which
+  `info` uses (the human, 2026-12-02: "only info uses the new helper");
+  the boot's and the registry's own readings of the sources stay as
+  they are for now.
+- **Deployed by a command, not yet by the boot** (the human,
+  2026-12-02: "(b)"): `haicc . boot/deploy docs
+  haiccing/base-component-docs`, the boot unchanged; the docs mrepo a
+  fixture of the boot, as the registry is, a step of its own later
+  (`base-docs-haicc`, `boot`, runtime steps 7 and 8).
 
 ## Documented
 
-Beyond its list, `"documents": "store"`: every package in the install's
-store, `<work>/packages/`, reached through its packages manifest's
-mapping and read only: nothing of them placed in it, nothing run. What
-is installed is what is documented.
+Beyond its list, `"documents": "sources"`: every package the install's
+sources offer, the folders its packages manifest records
+(`mrepo-base-request`'s `sourcesOf`, `available`), each read where its
+source has it, read only: nothing of them placed in it, nothing run.
+What the install can install is what is documented.
 
 - **Built at `initialise`** (`info/extract`), split on package: each
   package's pages and keywords its own, below its organisation.
-- **`initialise` again** adds what is new in the store, changes nothing
-  else.
+- **`initialise` again** adds what is new in the sources, changes
+  nothing else.
 - **`shutdown` removes the build** (`info/clear`); `initialise` builds
   it again, from scratch.
+- **What is there, all of it**: every bundle the sources hold is read
+  at `initialise`, a parked package's last release among them (here,
+  about thirty bundles); the problems in their pages are its info's
+  (`info/problems.json`, a warning), checked nowhere else: the READMEs'
+  check (`tools/info-extract.js`) leaves the parked out.
 
 Read in a package's context, its name in front, or by a short keyword,
 a choice of the packages that have it:
@@ -57,53 +83,16 @@ haicc docs info/get haiccing/base-package-boot/deploy
 haicc docs info/get deploy
 ```
 
-## Feedback
-
-Feedback on the documentation is given where it is read: `haici` is
-active, so a command's feedback is recorded in the docs mrepo's own
-request log, the command with its own URI, not run; `crud` reads it
-back there:
-
-```
-haicc docs info/get haiccing/base-docs-hdlc/validation --flags feedback "unclear: which state holds a request?"
-haicc docs crud/read "done/*[value/value/protocol='haici']" --flags layer=request
-```
-
-## Log
-
-What a request did is in its own record, `log`: its entries, each
-`{ level, event, time, ... }`; `info` unasked (what it changed,
-`request.changed`; its metrics, `request.metrics`), more with `--flags
-log=verbose` or `log=debug`. The requests done are read at the request
-layer:
-
-```
-haicc host crud/read . --flags log=verbose
-haicc host crud/read "done/*" --flags layer=request
-haicc host crud/read "done/*[value/value/protocol='crud']" --flags layer=request
-```
-
-The levels and the entries: `haiccing/base-docs-package/mrepo/request`.
-
-## Howto
-
-The how-tos are each package's, in its context: `<package>/howto`, then
-a how-to's name, or `howto` alone, a choice of the packages that have
-them. `base-component-boot/howto` (the boot, a deploy, the docs mrepo,
-the registry, `mrepos/`), `base-package-haicc/howto` (a hop, a script, a
-cluster), `base-package-splectral/howto`, and `base-docs-package/howto`:
-making a package of your own, a how-to a pattern (written where
-packages are built: `base-docs-package/howto/package`).
-
 ## Deploying
 
 Its name is fixed in the base family: `docs`, its unique URI
-`local/docs`, one an install; the help viewer finds it by it wherever
-it is deployed (`haicc . haicc/mrepos local/docs`). By the boot mrepo,
-or the workbench (`workbench/docs`), with a command:
-it is not deployed with the boot, you deploy it. A service like every
-mrepo: its boot hooks activate `crud`, `haici`, `help`, `info`,
-`runtime` and `service`;
+`local/docs`, one an install; what reads it finds it by it wherever
+it is deployed (`haicc . haicc/mrepos local/docs`; the help viewer,
+parked). By the boot mrepo, with a command (the workbench, parked,
+deploys it at `workbench/docs` by its commission):
+it is not deployed with the boot, you deploy it (a fixture of the boot,
+as the registry is, a step of its own later). A service like every
+mrepo: its boot hook activates `info`, `runtime` and `service`;
 its `commission`, run as its runtime starts, initialises it (its info
 built, by its `initialise` hook) and starts it before the deploy
 answers; its `shutdown` hook removes the build.

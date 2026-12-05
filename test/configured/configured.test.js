@@ -1,12 +1,11 @@
 // The component as it is configured: what defines the docs mrepo. Its
 // list of packages and its hooks, value by value; then against the
 // packages it lists, their bundles read from the sources (SOURCES): every
-// hook names a protocol and an action one of them provides; and what the
-// hooks do, run with those packages' own actions on a minimal execution,
-// in memory: which protocols are open after the boot, and through the
-// service's transitions. No mrepo is built. Every hook file the component
-// brings must be named here and run here: the tests fail when one was
-// left out.
+// hook names a protocol and an action one of them provides, and every
+// protocol they provide is opened. No mrepo is built: what the hooks do,
+// where they run, is the deployed and in-situ tests'. Every hook file the
+// component brings must be named here: the test fails when one was left
+// out.
 import test from '../../modules/node_modules/brittle/index.js'
 import { readFileSync, readdirSync, existsSync } from '../../modules/node_modules/bare-fs/index.js'
 import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
@@ -24,19 +23,11 @@ for (const f of existsSync(hooksDir) ? readdirSync(hooksDir).sort() : []) readFi
 
 const LIST = [
   'haiccing/base-package-runtime',
-  'haiccing/base-package-protocol',
   'haiccing/base-package-info',
   'haiccing/base-package-help',
-  'haiccing/base-package-crud',
   'haiccing/base-package-haici',
+  'haiccing/base-package-protocol',
   'haiccing/base-package-service',
-  'haiccing/base-docs-haicc',
-  'haiccing/base-docs-hdlc',
-  'haiccing/base-docs-package',
-  'haiccing/base-docs-uri',
-  'haiccing/base-docs-xpath',
-  'haiccing/base-docs-avro',
-  'haiccing/base-docs-vision',
   'haiccing/base-component-docs'
 ]
 // Each hook named here with its command: what the docs mrepo offers from
@@ -44,32 +35,33 @@ const LIST = [
 // initialise sets up (its info built), what its shutdown removes (the
 // build). No door: nothing sits behind it.
 const HOOKS = {
-  'boot/1': ['protocol/activate', '.', 'crud'],
-  'boot/2': ['protocol/activate', '.', 'haici'],
-  'boot/3': ['protocol/activate', '.', 'help'],
-  'boot/4': ['protocol/activate', '.', 'info'],
-  'boot/5': ['protocol/activate', '.', 'runtime'],
-  'boot/6': ['protocol/activate', '.', 'service'],
+  'boot/1': ['protocol/activate', '.', 'haici'],
+  'boot/2': ['protocol/activate', '.', 'help'],
+  'boot/3': ['protocol/activate', '.', 'info'],
+  'boot/4': ['protocol/activate', '.', 'runtime'],
+  'boot/5': ['protocol/activate', '.', 'service'],
   'commission/1': ['service/initialise'],
   'commission/2': ['service/start'],
   'initialise/1': ['info/extract'],
   'shutdown/1': ['info/clear']
 }
 
-test('its list of packages, in deploy order, itself last', (t) => {
-  t.alike(json('mrepo', 'packages', '.layer.json').packages, LIST, 'the runtime, the protocol protocol, info, help, crud, haici, service, the documentation, the component')
+test('its list of packages, in deploy order, itself last; what it documents, the sources', (t) => {
+  const list = json('mrepo', 'packages', '.layer.json')
+  t.alike(list.packages, LIST, 'the runtime package\'s ring, the component')
+  t.is(list.documents, 'sources', 'beyond its list, every package the install\'s sources offer')
 })
 
 test('its hooks, file by file, line by line, and the state it starts in', (t) => {
   t.alike(brought, HOOKS, 'each hook file, its transition, each line its command; none that is not named here')
-  t.alike(json('mrepo', 'runtime', 'service.json'), { state: 'booted' }, 'the docs mrepo starts booted: a service like every mrepo')
+  const first = json('mrepo', 'runtime', 'service-state', 'first.json')
+  t.alike([first.topic, first.offset, first.headers.valueType, first.value], ['/runtime/service-state', null, 'haiccing/base-package-service/service-state', { state: 'booted' }], 'its service state\'s first record, laid: booted, a service like every mrepo')
 })
 
 // The packages it lists, from the sources: each one's protocols, their
 // configs and their actions, as a runtime loads them from its bundle.
 const sources = os.getEnv('SOURCES')
 const provided = {}
-const actions = {}
 const missing = []
 if (sources) {
   for (const name of LIST) {
@@ -77,7 +69,7 @@ if (sources) {
     if (!existsSync(file)) { missing.push(name); continue }
     let offered = null
     try { offered = await (await import(pathToFileURL(file).href)).run('/protocol') } catch { continue } // no protocol entry: it provides none
-    for (const [p, cfg] of Object.entries(offered.protocols ?? {})) { provided[p] = { ...cfg, from: name }; actions[p] = offered.actions[p] }
+    for (const [p, cfg] of Object.entries(offered.protocols ?? {})) { provided[p] = { ...cfg, from: name } }
   }
 }
 
@@ -85,14 +77,13 @@ test('the packages it lists: each in the sources, the protocols they provide', (
   t.ok(sources, 'SOURCES: the sources folder, the listed packages\' bundles in it')
   t.alike(missing, [], 'every package of the list has its bundle there')
   t.alike(Object.fromEntries(Object.entries(provided).map(([p, c]) => [p, c.from]).sort()), {
-    crud: 'haiccing/base-package-crud',
     haici: 'haiccing/base-package-haici',
     help: 'haiccing/base-package-help',
     info: 'haiccing/base-package-info',
     protocol: 'haiccing/base-package-protocol',
     runtime: 'haiccing/base-package-runtime',
     service: 'haiccing/base-package-service'
-  }, 'seven protocols, one a package; the documentation and the component provide none')
+  }, 'six protocols, one a package; the component provides none')
 })
 
 test('every hook names a protocol and an action a listed package provides', (t) => {
@@ -101,66 +92,6 @@ test('every hook names a protocol and an action a listed package provides', (t) 
     t.ok(provided[p]?.actions?.[a], `${name}: ${first} is there (${provided[p]?.from})`)
     if (p === 'protocol') t.ok(provided[arg], `${name}: the protocol it opens or closes, ${arg}, is provided`)
   }
-})
-
-// A minimal execution, in memory: the runtime layer's files as the
-// component lays them in, the protocols loaded; a command run with the
-// listed packages' own actions.
-function world () {
-  const files = { '/runtime/service.json': Buffer.from(JSON.stringify(json('mrepo', 'runtime', 'service.json'))) }
-  { const texts = {}; for (const [name, command] of Object.entries(brought)) { const tr = name.split('/')[0]; texts[tr] = (texts[tr] ?? '') + command.join(' ') + '\n' } for (const [tr, text] of Object.entries(texts)) files[`/runtime/hooks/${tr}.haicc`] = Buffer.from(text) }
-  const commands = []
-  const exec = {
-    runtime: { protocols: provided, dir: pkg },
-    read: async uri => { if (!(uri in files)) throw new Error(`nothing at ${uri}`); return files[uri] },
-    // the rest of an execution context, standing in: a file that may not
-    // be there, the log (kept: entries), a step run as it is
-    find: async function (p) { try { return await this.read(p) } catch { return null } },
-    log: function (level, event, data = {}) { (this.entries ??= []).push({ level, event, ...data }) },
-    step: async function (event, data, fn, level = 'verbose') { const r = await fn(); (this.entries ??= []).push({ level, event, ...(typeof data === 'function' ? data(r) : data) }); return r },
-    select: async pattern => Object.keys(files).filter(p => p.startsWith(pattern.slice(0, -1))).map(p => [p, {}]),
-    put: (uri, bytes) => { files[uri] = Buffer.from(bytes) },
-    remove: uri => { delete files[uri] },
-    run: async command => {
-      const [first, uri = '.', ...args] = command
-      const [p, a] = first.split('/')
-      commands.push(command.join(' '))
-      if (!actions[p]?.[a]) throw new Error(`no action: ${first}`)
-      // (a hook is the mrepo's own: its URI one segment, no prefix)
-      const form = { protocol: p, action: a, uri: [uri], args }
-      const r = await actions[p][a](exec, form)
-      // a transition waiting for its hook file: its lines run here, as the
-      // runtime runs them, then the action resumed
-      if (r === null && p === 'service') { for (const name of of(a)) await exec.run(brought[name]); return actions[p][a]({ ...exec, resumed: { output: [] } }, form) }
-      return r
-    },
-    resumed: null,
-    wait: () => null,
-  }
-  const active = () => Object.keys(files).filter(u => u.startsWith('/protocols/')).map(u => u.slice('/protocols/'.length, -'.json'.length)).sort()
-  const state = () => JSON.parse(files['/runtime/service.json'].toString()).state
-  return { exec, commands, active, state }
-}
-const of = transition => Object.keys(brought).filter(n => n.startsWith(`${transition}/`)).sort()
-
-test('what its hooks do: the boot opens help, info, runtime and service; its commission initialises it (its info built) and starts it; its shutdown removes the build', async (t) => {
-  const w = world()
-  // the boot: the runtime places these as its own, in name order
-  for (const name of of('boot')) await w.exec.run(brought[name])
-  t.alike(w.active(), ['crud', 'haici', 'help', 'info', 'runtime', 'service'], 'after the boot: crud and haici (feedback where the documentation is read, read back there), help, info, the runtime\'s and the service\'s')
-  t.absent(w.active().includes('protocol'), 'the protocol protocol: not a hook\'s, the runtime opens it itself')
-  t.absent(w.commands.includes('info/extract'), 'nothing set up at the runtime\'s start: its setup is its initialise')
-  // its commission: what the runtime runs once, as it starts after the deploy
-  const commissioned = []
-  for (const name of of('commission')) commissioned.push(await w.exec.run(brought[name]))
-  t.alike(commissioned, [{ service: 'initialised', state: 'initialised' }, { service: 'started', state: 'started' }], 'its commission: initialised, then started')
-  t.ok(w.commands.includes('info/extract'), 'initialise: its info extracted, by its hook')
-  t.alike(w.active(), ['crud', 'haici', 'help', 'info', 'runtime', 'service'], 'started: nothing behind a door, the same open')
-  t.alike([await w.exec.run(['service/stop']), await w.exec.run(['service/shutdown'])], [{ service: 'stopped', state: 'initialised' }, { service: 'shut down', state: 'booted' }], 'stopped, shut down')
-  t.ok(w.commands.includes('info/clear'), 'shutdown: its build removed, by its hook')
-  // every hook file ran: its command among those executed
-  const ran = Object.entries(brought).filter(([, c]) => w.commands.includes(c.join(' '))).map(([n]) => n).sort()
-  t.alike(ran, Object.keys(brought).sort(), 'every hook the component brings was run here: one added without its place in this walk fails this')
 })
 
 test('every protocol the listed packages provide is opened by a hook, or closed on purpose', (t) => {

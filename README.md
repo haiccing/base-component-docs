@@ -71,8 +71,8 @@ What the install can install is what is documented.
 - **What is there, all of it**: every bundle the sources hold is read
   at `initialise`, a parked package's last release among them (here,
   about thirty bundles); the problems in their pages are its info's
-  (`info/problems.json`, a warning), checked nowhere else: the READMEs'
-  check (`tools/info-extract.js`) leaves the parked out.
+  (`info/problems.json`, a warning), checked nowhere else: each active
+  package checks its own READMEs (`/test/info`), the parked none.
 
 Read in a package's context, its name in front, or by a short keyword,
 a choice of the packages that have it:
